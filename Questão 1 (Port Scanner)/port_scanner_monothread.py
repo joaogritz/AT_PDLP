@@ -1,18 +1,15 @@
 import socket
 import ipaddress
 import subprocess
-import platform
+import time
 
 rede = "192.168.0.0/24"
 portlist = [20, 21, 22, 23, 25, 53, 80, 110, 443]
 
 def host_ativo(ip):
-    if platform.system() == "Windows":
-        cmd = ["ping", "-n", "1", "-w", "500", ip]
-    else:
-        cmd = ["ping", "-c", "1", "-W", "1", ip]
-    r = subprocess.run(cmd, capture_output=True, text=True, errors="ignore")
-    return "ttl=" in r.stdout.lower()
+    r = subprocess.run(["ping", "-c", "1", "-W", "1", ip],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return r.returncode == 0
 
 def varrer_host(ip):
     abertas = []
@@ -23,7 +20,12 @@ def varrer_host(ip):
                 abertas.append(port)
     return abertas
 
+inicio = time.time()
+
 for host in ipaddress.ip_network(rede).hosts():
     ip = str(host)
     if host_ativo(ip):
         print(f"{ip}: ativo, portas abertas {varrer_host(ip)}")
+
+fim = time.time()
+print(f"\nTempo total: {fim - inicio:.2f} segundos")
